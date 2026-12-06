@@ -1,4 +1,4 @@
-=== Gratis Translate ===
+=== Juslintek Translate ===
 Contributors: juslintek
 Tags: multilingual, translation, hreflang, language, localization
 Requires at least: 6.4
@@ -8,44 +8,39 @@ Stable tag: 1.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Multilingual content with a language taxonomy, switcher, and hreflang tags.
+Multilingual content with a language taxonomy, switcher shortcode, and hreflang tags.
 
 == Description ==
 
-Multilingual content with a language taxonomy, switcher, and hreflang tags.
-
-Part of the Gratis suite — a collection of free, no-upsell WordPress plugins.
+Juslintek Translate links translated posts and pages in WordPress using a lightweight language taxonomy, an accessible switcher shortcode, and automatic `hreflang` link tags.
 
 **Features:**
 
-* Language taxonomy for content
-* Accessible language switcher with aria-current
-* hreflang tags (toggle)
-* Link translations of a post or page
-
-**Philosophy:**
-
-Everything is free. No "Pro" version, no locked features, no nag screens. Optional managed cloud services may be offered separately to cover infrastructure costs.
+* `juslintek_language` taxonomy for posts and pages (with REST support)
+* Translation meta box to assign a language and link each post or page to its original post ID
+* Accessible `[juslintek-language-switcher]` shortcode with `hreflang` and `aria-current="page"`
+* Toggleable `<link rel="alternate" hreflang="...">` output in `<head>`
+* WP-CLI commands (`wp juslintek-translate languages` and `wp juslintek-translate link`)
 
 == Installation ==
 
-1. Upload the plugin folder to `/wp-content/plugins/`.
-2. Activate the plugin through the **Plugins** menu in WordPress.
-3. Configure it from its settings screen in the WordPress admin.
+1. Upload the `juslintek-translate` folder to `/wp-content/plugins/`, or upload the plugin ZIP through **Plugins -> Add New**.
+2. Activate **Juslintek Translate** from the **Plugins** menu in WordPress.
+3. Configure default language and `hreflang` settings under **Settings -> Translate**.
 
 == Frequently Asked Questions ==
 
-= Is this plugin really free? =
+= How do I display a language switcher? =
 
-Yes. Everything is free — no "Pro" version, no locked features, and no nag screens. Optional managed cloud services may be offered separately to cover infrastructure costs.
+Place `[juslintek-language-switcher]` in a post, page, or template. On singular content linked with translations, it outputs a `<nav>` with links to each available language.
 
 = Does this plugin make external HTTP requests? =
 
-No. This plugin runs entirely locally and does not phone home or send analytics.
+No. Juslintek Translate runs entirely locally and does not phone home or send telemetry.
 
 = Where do I get support? =
 
-Open an issue on the plugin's GitHub repository.
+Open an issue on the plugin's GitHub repository: https://github.com/juslintek/juslintek-translate.
 
 == Changelog ==
 

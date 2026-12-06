@@ -1,13 +1,13 @@
 <?php declare(strict_types=1);
 
-namespace Gratis\Translate\CLI;
+namespace Juslintek\Translate\CLI;
 
-use Gratis\Translate\Multilingual;
+use Juslintek\Translate\Multilingual;
 
 defined('ABSPATH') || exit;
 
 /**
- * WP-CLI helpers for Gratis Translate.
+ * WP-CLI helpers for Juslintek Translate.
  */
 final class TranslateCommand {
 
@@ -60,13 +60,13 @@ final class TranslateCommand {
         $lang        = sanitize_key((string) ($args[2] ?? ''));
 
         if ($post_id <= 0 || $original_id <= 0 || '' === $lang) {
-            \WP_CLI::error('Usage: wp gratis-translate link <post_id> <original_id> <lang>');
+            \WP_CLI::error('Usage: wp juslintek-translate link <post_id> <original_id> <lang>');
         }
         if (!term_exists($lang, Multilingual::TAXONOMY)) {
             \WP_CLI::error("Unknown language code: {$lang}");
         }
 
-        update_post_meta($post_id, '_translation_of', $original_id);
+        update_post_meta($post_id, Multilingual::META_TRANSLATION_OF, $original_id);
         wp_set_object_terms($post_id, [$lang], Multilingual::TAXONOMY);
         \WP_CLI::success("Post #{$post_id} linked as {$lang} translation of #{$original_id}");
     }

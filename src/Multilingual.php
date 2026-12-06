@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-namespace Gratis\Translate;
+namespace Juslintek\Translate;
 
 defined('ABSPATH') || exit;
 
@@ -9,7 +9,8 @@ defined('ABSPATH') || exit;
  */
 final class Multilingual {
 
-    public const TAXONOMY = 'gratis_language';
+    public const TAXONOMY            = 'juslintek_language';
+    public const META_TRANSLATION_OF = '_juslintek_translation_of';
 
     /** Default languages seeded on first run: slug => label. */
     private const DEFAULT_LANGS = [
@@ -24,8 +25,8 @@ final class Multilingual {
     public static function register(): void {
         register_taxonomy(self::TAXONOMY, ['post', 'page'], [
             'labels'       => [
-                'name'          => __('Languages', 'gratis-translate'),
-                'singular_name' => __('Language', 'gratis-translate'),
+                'name'          => __('Languages', 'juslintek-translate'),
+                'singular_name' => __('Language', 'juslintek-translate'),
             ],
             'public'       => false,
             'show_ui'      => true,
@@ -33,16 +34,23 @@ final class Multilingual {
             'hierarchical' => false,
         ]);
 
+        $auth_callback = static function ($allowed = false, $meta_key = '', $object_id = 0): bool {
+            unset($allowed, $meta_key);
+            $post_id = is_numeric($object_id) ? (int) $object_id : 0;
+            return $post_id > 0 ? current_user_can('edit_post', $post_id) : current_user_can('edit_posts');
+        };
+
         foreach (['post', 'page'] as $type) {
-            register_post_meta($type, '_translation_of', [
+            register_post_meta($type, self::META_TRANSLATION_OF, [
                 'type'              => 'integer',
                 'single'            => true,
                 'show_in_rest'      => true,
                 'sanitize_callback' => 'absint',
-                'auth_callback'     => static fn() => current_user_can('edit_posts'),
+                'auth_callback'     => $auth_callback,
             ]);
         }
 
+        add_shortcode('juslintek-language-switcher', [__CLASS__, 'switcher']);
         add_shortcode('gratis-language-switcher', [__CLASS__, 'switcher']);
         add_action('wp_head', [__CLASS__, 'hreflang']);
 
@@ -51,7 +59,7 @@ final class Multilingual {
 
     /** Seed the default language terms once (option-guarded). */
     private static function seedDefaults(): void {
-        if (get_option('gratis_translate_seeded')) {
+        if (get_option('juslintek_translate_seeded')) {
             return;
         }
         foreach (self::DEFAULT_LANGS as $slug => $label) {
@@ -59,25 +67,25 @@ final class Multilingual {
                 wp_insert_term($label, self::TAXONOMY, ['slug' => $slug]);
             }
         }
-        update_option('gratis_translate_seeded', 1, false);
+        update_option('juslintek_translate_seeded', 1, false);
     }
 
-    /** `[gratis-language-switcher]` renders links to a post's translations. */
+    /** `[juslintek-language-switcher]` renders links to a post's translations. */
     public static function switcher(): string {
         if (!is_singular()) {
             return '';
         }
-        $translations = self::getTranslations((int) get_the_ID());
+        $current      = (int) get_the_ID();
+        $translations = $current > 0 ? self::getTranslations($current) : [];
         if (empty($translations)) {
             return '';
         }
 
-        $current = get_the_ID();
-        $html    = '<nav class="gratis-lang-switcher" aria-label="' . esc_attr__('Language', 'gratis-translate') . '">';
+        $html = '<nav class="juslintek-lang-switcher" aria-label="' . esc_attr__('Language', 'juslintek-translate') . '">';
         foreach ($translations as $lang => $trans_id) {
             $url    = get_permalink($trans_id);
             $label  = esc_html(strtoupper($lang));
-            $active = (int) $trans_id === (int) $current;
+            $active = (int) $trans_id === $current;
             if (!$url) {
                 continue;
             }
@@ -93,7 +101,11 @@ final class Multilingual {
         if (!is_singular() || !Settings::hreflangEnabled()) {
             return;
         }
-        $translations = self::getTranslations((int) get_the_ID());
+        $post_id = (int) get_the_ID();
+        if ($post_id <= 0) {
+            return;
+        }
+        $translations = self::getTranslations($post_id);
         foreach ($translations as $lang => $trans_id) {
             $url = get_permalink($trans_id);
             if (!$url) {
@@ -109,7 +121,7 @@ final class Multilingual {
      * @return array<string,int>
      */
     public static function getTranslations(int $postId): array {
-        $original = (int) get_post_meta($postId, '_translation_of', true);
+        $original = (int) get_post_meta($postId, self::META_TRANSLATION_OF, true);
         $original = $original > 0 ? $original : $postId;
 
         // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- translation grouping is the intended query.
@@ -118,7 +130,7 @@ final class Multilingual {
             'posts_per_page' => 50, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- bounded set of translations.
             'post_status'    => 'publish',
             // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded translation-group lookup.
-            'meta_query'     => [['key' => '_translation_of', 'value' => $original]],
+            'meta_query'     => [['key' => self::META_TRANSLATION_OF, 'value' => $original]],
         ];
         $all = get_posts($args);
 
